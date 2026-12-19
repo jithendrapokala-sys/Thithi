@@ -1,0 +1,17 @@
+User-agent: *
+Allow: /
+
+# AI crawlers explicitly allowed (visibility in AI search is a goal)
+User-agent: GPTBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+Sitemap: https://thithi.in/sitemap.xml
