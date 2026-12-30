@@ -52,6 +52,12 @@ label{display:block;font-size:13px;font-weight:600;color:var(--mut);margin-botto
 .pills b{color:#FBF6EA;display:block;font-size:16px}
 .lform{display:grid;place-items:center;padding:clamp(20px,4vw,56px)}
 .lform .card{width:min(440px,100%)}
+.af{display:grid;gap:12px;margin-top:14px}.af .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.af .opt{font-weight:400}
+.otp{font-size:26px!important;letter-spacing:.35em;text-align:center;font-weight:700}
+.aerr{color:#B4232C;font-size:14px;margin:0}.fine{font-size:12px;margin:0;color:var(--mut)}
+.arow{display:flex;justify-content:space-between;gap:12px;margin-top:14px;flex-wrap:wrap}
+.lnk{background:none;border:0;padding:4px 0;color:var(--gold);font:600 14px 'Plus Jakarta Sans',sans-serif;cursor:pointer;text-decoration:underline}.lnk:disabled{color:var(--mut);cursor:default;text-decoration:none}
+@media(max-width:480px){.af .two{grid-template-columns:1fr}}
 .or{display:flex;align-items:center;gap:12px;color:var(--mut);font-size:13px;margin:16px 0}
 .or:before,.or:after{content:"";flex:1;border-top:1px solid var(--line)}
 .seg{display:flex;gap:4px;background:var(--soft);padding:4px;border-radius:10px;margin-bottom:16px}
@@ -199,6 +205,7 @@ footer{background:#FEF3C7;color:#3B5446;border-top:1px solid #FDE68A}footer b{co
 <form id="waf"><input id="wai" placeholder="Type a message" autocomplete="off" aria-label="Message"><button aria-label="Send">➤</button></form>
 <div class="foot">Messages go straight to Thithi. Replies within one working day.</div>
 </section>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>/* Astronomy Engine, MIT License, (c) Don Cross */
 /*
  MIT
@@ -462,6 +469,13 @@ return new kd(this.curr.time,a,b)};$jscomp.global.Object.defineProperties(H.prot
 <script>
 {
 const $=s=>document.querySelector(s);
+/* ===== SIGN-IN SETTINGS: paste your two Supabase values between the quotes ===== */
+const SUPA_URL='PASTE_PROJECT_URL_HERE';
+const SUPA_KEY='PASTE_ANON_PUBLIC_KEY_HERE';
+/* =============================================================================== */
+const SB=(window.supabase&&/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/.test(SUPA_URL)&&SUPA_KEY.length>30)?window.supabase.createClient(SUPA_URL,SUPA_KEY):null;
+const AUTH0={step:'form',email:'',name:'',company:'',role:'',phone:'',busy:false,err:''};
+let AUTH={...AUTH0,step:SB?'checking':'form'},AWAIT=0,ATIMER=null;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const RED=n=>{n=Math.abs(n);while(n>9)n=String(n).split('').reduce((a,b)=>a+ +b,0);return n};
 const DS=s=>String(s).replace(/\D/g,'').split('').reduce((a,b)=>a+ +b,0);
@@ -613,6 +627,7 @@ const SAMPLE=[
 let S={user:null,tab:'profile',people:SAMPLE,viewId:'p1',year:new Date().getMonth()>=10?new Date().getFullYear()+1:new Date().getFullYear(),edit:false,mode:'in',ca:'p1',cb:'p2',
  cand:{name:'Kavya Iyer',role:'Marketing',dob:'1991-09-18',tob:'08:20',city:'Chennai',gender:'F'}};
 try{const s=JSON.parse(localStorage.getItem('thithi-proto-v1')||'null');if(s&&s.people){delete s.year;S={...S,...s,edit:false}}}catch(e){}
+if(SB)S.user=null;
 const save=()=>{try{localStorage.setItem('thithi-proto-v1',JSON.stringify({user:S.user,people:S.people,cand:S.cand,tab:S.tab,viewId:S.viewId}))}catch(e){}};
 const get=id=>S.people.find(p=>p.id===id)||S.people[0];
 const self=()=>S.people[0];
@@ -634,12 +649,12 @@ function kundli(a){
 }
 const pick=(id='pick',val=S.viewId)=>`<select id="${id}" aria-label="Person">${S.people.map(p=>`<option value="${p.id}"${p.id===val?' selected':''}>${esc(p.name)}</option>`).join('')}</select>`;
 const yearSel=()=>`<select id="yr" aria-label="Year">${[2026,2027,2028,2029].map(y=>`<option${y===S.year?' selected':''}>${y}</option>`).join('')}</select>`;
-function fields(pre,p,roleSel){
+function fields(pre,p,roleSel,dobOnly){
  const city=Object.keys(CITY).map(c=>`<option${c===p.city?' selected':''}>${c}</option>`).join('');
  return `<div class="fields"><div><label for="${pre}-name">Full name</label><input id="${pre}-name" value="${esc(p.name)}"></div>
  <div><label for="${pre}-dob">Date of birth</label><input id="${pre}-dob" type="date" value="${esc(p.dob)}"></div>
- <div><label for="${pre}-tob">Time of birth</label><input id="${pre}-tob" type="time" value="${esc(p.tob)}"></div>
- <div><label for="${pre}-city">Birth city</label><select id="${pre}-city">${city}</select></div>
+ ${dobOnly?'':`<div><label for="${pre}-tob">Time of birth</label><input id="${pre}-tob" type="time" value="${esc(p.tob)}"></div>
+ <div><label for="${pre}-city">Birth city</label><select id="${pre}-city">${city}</select></div>`}
  <div><label for="${pre}-gender">Gender (for Kua)</label><select id="${pre}-gender"><option value="M"${p.gender==='M'?' selected':''}>Male</option><option value="F"${p.gender==='F'?' selected':''}>Female</option></select></div>
  <div><label for="${pre}-role">Role</label>${roleSel?`<select id="${pre}-role">${Object.keys(ROLEFIT).map(r=>`<option${r===p.role?' selected':''}>${r}</option>`).join('')}</select>`:`<input id="${pre}-role" value="${esc(p.role)}">`}</div></div>`;
 }
@@ -717,7 +732,7 @@ V.team=()=>{
  <div class="card"><h3>Who works well with whom</h3><div class="scroll"><table class="mx"><thead><tr><th></th>${P.map(p=>`<th>${esc(p.name.split(' ')[0])}</th>`).join('')}</tr></thead><tbody>${P.map((p,i)=>`<tr><th>${esc(p.name.split(' ')[0])}</th>${P.map((q,j)=>{if(i===j)return '<td class="mut">·</td>';const s=compat(p,q,y).score;return `<td class="c" style="background:${cellBg(s)}">${s}</td>`}).join('')}</tr>`).join('')}</tbody></table></div><p class="mut sm" style="margin-top:8px">Teal above 60 works naturally; gold needs clear roles; brick needs a mediator.</p></div>`}
  ${teamFortuna(y)}
  <div class="card" style="margin-top:18px"><h3>Members</h3><div class="scroll"><table class="stack"><thead><tr><th>Name</th><th>Role</th><th>Born</th><th class="n">Mulank</th><th class="n">Bhagyank</th><th class="n">Year</th><th></th></tr></thead><tbody>${T.C.map((c,i)=>`<tr><td data-l="Name"><b>${esc(c.p.name)}</b>${i===0?' <span class="tag y">You</span>':''}</td><td data-l="Role">${esc(c.p.role)}</td><td data-l="Born">${fmt(c.p.dob)}</td><td data-l="Mulank" class="n">${c.mul}</td><td data-l="Bhagyank" class="n">${c.bh}</td><td data-l="Year" class="n">${c.py(y)}</td><td>${i?`<button class="btn sm" data-del="${c.p.id}">Remove</button>`:''}</td></tr>`).join('')}</tbody></table></div>
- <form id="addf" style="margin-top:16px"><p><b>Add a team member</b></p>${fields('t',{name:'',dob:'',tob:'12:00',city:'Hyderabad',gender:'M',role:''})}<button class="btn pri" style="margin-top:12px">Add to team</button></form></div>`;
+ <form id="addf" style="margin-top:16px"><p><b>Add a team member</b></p>${fields('t',{name:'',dob:'',tob:'12:00',city:'Hyderabad',gender:'M',role:''},false,true)}<p class="mut sm" style="margin-top:8px">Numerology needs only the date of birth.</p><button class="btn pri" style="margin-top:12px">Add to team</button></form></div>`;
 };
 function hire(){
  const c=S.cand,y=S.year;if(!/^\d{4}-\d{2}-\d{2}$/.test(c.dob))return null;
@@ -744,7 +759,7 @@ V.hire=()=>{
  const H=hire(),c=S.cand;
  const v=H?(H.score>=72?['g','Strong fit','var(--teal)']:H.score>=58?['y','Conditional fit','var(--gold)']:['r','Proceed with caution','var(--red)']):null;
  return `<div class="head"><div><h1>Hire check</h1><p class="mut">See a candidate against you and your team before you commit.</p></div><div class="acts">${yearSel()}</div></div>
- <div class="grid2 wide"><div class="card"><h3>Candidate</h3>${fields('h',c,true)}<p class="mut sm" style="margin-top:12px">Sample candidate. Change any field to re-evaluate.</p></div>
+ <div class="grid2 wide"><div class="card"><h3>Candidate</h3>${fields('h',c,true,true)}<p class="mut sm" style="margin-top:12px">Numerology reading from name and date of birth only. Sample candidate: change any field to re-evaluate.</p></div>
  <div class="card">${!H?'<p>Enter a valid date of birth.</p>':`<div class="verdict"><div class="ring" style="--p:${H.score};--c:${v[2]}"><div><div><b>${H.score}</b><span>overall fit</span></div></div></div><div><span class="tag ${v[0]}">${v[1]}</span><h2 style="margin-top:6px">${esc(c.name)} as ${esc(c.role)}</h2><p class="mut sm">Mulank ${H.K.mul} (${PL[H.K.mul]}) · Bhagyank ${H.K.bh} · strongest in ${H.K.dom} · ${S.year} is personal year ${H.py}</p></div></div>
  ${[['With you',`${esc(self().name)}`,H.ceo.score],['With the team',`Average across ${S.people.length-1} people`,H.tavg],['Fills team gaps','Numbers your team lacks',H.gap],['Role fit',H.need.join(' + ')+' planes',H.role],['Timing',`Personal year ${H.py}: ${YR[H.py].t.toLowerCase()}`,H.tm]].map(r=>`<div class="row"><div class="t">${r[0]}<small>${r[1]}</small></div><div class="bar"><i class="${r[2]>=65?'g':r[2]<45?'r':''}" style="width:${r[2]}%"></i></div><div class="v">${r[2]}</div></div>`).join('')}
  <div class="acts" style="margin-top:14px"><button class="btn pri" data-act="addcand">Add to team</button><button class="btn" data-act="copyhire">Copy assessment</button></div>`}</div></div>
@@ -773,8 +788,56 @@ function loginV(){
  return `<div class="login"><section class="lside"><div class="brand">Thithi<span>.in</span></div><span class="badge">Pre-Commitment Decision Intelligence</span><h1>Assess people. Time the move. Manage the risk. Before you commit.</h1>
  <div class="deco" aria-hidden="true">${[4,9,2,3,5,7,8,1,6].map(n=>`<b>${n}</b>`).join('')}</div>
  <ul class="pills"><li><b>Founder profile</b>Vedic numerology, Lo Shu grid, Lagna kundli and Fortuna point in one dossier.</li><li><b>Team alignment</b>Who works well with whom, team blind spots and the year's climate.</li><li><b>Hire check</b>A full picture of a candidate against you and your team before you sign the offer.</li></ul></section>
- <section class="lform"><div class="card"><h2>Founder Intelligence</h2><p class="mut">Explore the dashboard with sample profiles, then enter your own birth details. They stay in your browser.</p><button class="btn pri full" data-act="enter">Open the dashboard</button><p style="margin-top:12px"><a class="btn full" href="https://thithi.in">← Back to thithi.in</a></p></div></section></div>`;
+ <section class="lform">${authCard()}</section></div>`;
 }
+function authCard(){
+ const back='<p style="margin-top:12px"><a class="btn full" href="https://thithi.in">← Back to thithi.in</a></p>';
+ if(!SB)return `<div class="card"><h2>Founder Intelligence</h2><p class="mut">Explore the dashboard with sample profiles, then enter your own birth details. They stay in your browser.</p><button class="btn pri full" data-act="enter">Open the dashboard</button>${back}</div>`;
+ const err=AUTH.err?`<p class="aerr" role="alert">${esc(AUTH.err)}</p>`:'',dis=AUTH.busy?'disabled':'';
+ if(AUTH.step==='checking')return `<div class="card"><h2>Founder Intelligence</h2><p class="mut">Checking your sign-in…</p></div>`;
+ if(AUTH.step==='code')return `<div class="card"><h2>Check your email</h2><p class="mut">We sent a sign-in code to <b>${esc(AUTH.email)}</b>. It can take a minute to arrive; check your spam folder too.</p>
+ <form class="af" id="f-code" novalidate><div><label for="a-code">Sign-in code</label><input id="a-code" class="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="••••••" required></div>${err}<button class="btn pri full" ${dis}>${AUTH.busy?'Checking…':'Verify and open dashboard'}</button></form>
+ <div class="arow"><button class="lnk" id="a-resend" data-act="a-resend" ${AWAIT>0||AUTH.busy?'disabled':''}>${AWAIT>0?`Resend code in ${AWAIT}s`:'Resend code'}</button><button class="lnk" data-act="a-back">Use a different email</button></div></div>`;
+ return `<div class="card"><h2>Founder Intelligence</h2><p class="mut">Sign in with your work email. We'll email you a one-time code, no password needed.</p>
+ <form class="af" id="f-mail" novalidate>
+ <div><label for="a-name">Full name</label><input id="a-name" autocomplete="name" value="${esc(AUTH.name)}" required></div>
+ <div><label for="a-email">Work email</label><input id="a-email" type="email" autocomplete="email" value="${esc(AUTH.email)}" required></div>
+ <div class="two"><div><label for="a-co">Company</label><input id="a-co" autocomplete="organization" value="${esc(AUTH.company)}"></div><div><label for="a-role">Your role</label><select id="a-role">${['','Founder / CEO','Managing Director','CXO','Board member','HR / People leader','Investor','Other'].map(r=>`<option ${AUTH.role===r?'selected':''} value="${esc(r)}">${r||'Select'}</option>`).join('')}</select></div></div>
+ <div><label for="a-ph">Mobile / WhatsApp <span class="opt">(optional)</span></label><input id="a-ph" type="tel" autocomplete="tel" value="${esc(AUTH.phone)}" placeholder="+91"></div>
+ ${err}<button class="btn pri full" ${dis}>${AUTH.busy?'Sending code…':'Email me a sign-in code'}</button>
+ <p class="fine">By signing in you agree that Thithi.in may store these details and contact you about the dashboard and consultations.</p></form>${back}</div>`;
+}
+const aErr=e=>{const m=String(e&&(e.code||e.message)||'');if(e&&e.status===429||/rate|429|too many/i.test(m))return 'Too many codes were requested. Please wait a minute, then try again.';if(/expired|invalid|otp/i.test(m))return 'That code is wrong or has expired. Check the latest email, or request a new code.';if(/fetch|network/i.test(m))return 'No connection. Check your internet and try again.';return 'Something went wrong. Please try again, or WhatsApp +91-9885175134.'};
+function aTick(){clearInterval(ATIMER);AWAIT=60;ATIMER=setInterval(()=>{AWAIT--;const b=$('#a-resend');if(b){b.disabled=AWAIT>0;b.textContent=AWAIT>0?`Resend code in ${AWAIT}s`:'Resend code'}if(AWAIT<=0)clearInterval(ATIMER)},1000)}
+async function aSend(){
+ AUTH.busy=true;AUTH.err='';render();
+ let error=null;try{({error}=await SB.auth.signInWithOtp({email:AUTH.email,options:{shouldCreateUser:true,data:{name:AUTH.name,company:AUTH.company,role:AUTH.role,phone:AUTH.phone}}}))}catch(e){error=e}
+ AUTH.busy=false;if(error){AUTH.err=aErr(error);render();return}
+ AUTH.step='code';aTick();render();setTimeout(()=>{const c=$('#a-code');c&&c.focus()},30);
+}
+async function aVerify(code){
+ AUTH.busy=true;AUTH.err='';render();
+ let data=null,error=null;try{({data,error}=await SB.auth.verifyOtp({email:AUTH.email,token:code,type:'email'}))}catch(e){error=e}
+ AUTH.busy=false;if(error||!data||!data.session){AUTH.err=aErr(error||{message:'invalid'});render();setTimeout(()=>{const c=$('#a-code');c&&c.focus()},30);return}
+ aIn(data.session);
+}
+async function aIn(sess){
+ const u=sess.user,m=u.user_metadata||{},d={name:AUTH.name||m.name||'',company:AUTH.company||m.company||'',role:AUTH.role||m.role||'',phone:AUTH.phone||m.phone||''};
+ S.user={email:u.email,method:'Email code',name:d.name,company:d.company};AUTH={...AUTH0};clearInterval(ATIMER);render();greet();
+ if(d.name)toast('Welcome, '+d.name.split(' ')[0]);
+ try{const {data:v}=await SB.rpc('log_visit',{p_name:d.name,p_company:d.company,p_role:d.role,p_phone:d.phone});
+  if(v===1)fetch('https://api.web3forms.com/submit',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({access_key:W3,subject:'New dashboard sign-up: '+(d.name||u.email)+(d.company?' ('+d.company+')':''),from_name:'Thithi dashboard',name:d.name,email:u.email,company:d.company,role:d.role,phone:d.phone,page:location.href})}).catch(()=>{});
+ }catch(e){}
+}
+document.addEventListener('submit',e=>{
+ const f=e.target;if(f.id!=='f-mail'&&f.id!=='f-code')return;e.preventDefault();if(AUTH.busy)return;
+ if(f.id==='f-mail'){
+  AUTH.name=$('#a-name').value.trim();AUTH.email=$('#a-email').value.trim().toLowerCase();AUTH.company=$('#a-co').value.trim();AUTH.role=$('#a-role').value;AUTH.phone=$('#a-ph').value.trim();
+  if(AUTH.name.length<2){AUTH.err='Please enter your full name.';render();$('#a-name').focus();return}
+  if(!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(AUTH.email)){AUTH.err='Please enter a valid email address.';render();$('#a-email').focus();return}
+  aSend();
+ }else{const c=$('#a-code').value.replace(/\D/g,'');if(c.length<6){AUTH.err='Enter the code from the email (6 digits or more).';render();$('#a-code').focus();return}aVerify(c)}
+});
 const foot=()=>`<footer><div class="wrap"><div><div class="brand">Thithi<span>.in</span></div><p>Hitech City, Hyderabad, Telangana<br>jithendra@thithi.in · +91-9885175134<br>YouTube @thithiin · Instagram thithivaar · LinkedIn thithi.in</p></div><p>Insights draw on Vedic astrology and numerology and are for information and decision support only. They do not replace professional business, financial, legal or HR advice. Weigh them with your data, judgment and organisational policy, especially for employment decisions. Sample profiles are fictional. Planet positions from the Astronomy Engine library; KP ayanamsa and Placidus cusps. © 2026 Thithi.in</p></div></footer>`;
 function render(){
  const app=$('#app');
@@ -797,7 +860,9 @@ document.addEventListener('click',e=>{
  if(a==='google'){S.user={email:'founder@gmail.com',method:'Google'};render();greet()}
  if(a==='sso'){const d=($('#s-dom').value||'').trim().toLowerCase();if(!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(d)){toast('Enter your company domain first');return}S.user={email:'you@'+d,method:'Corporate SSO',org:d};render();greet()}
  if(a==='enter'){S.user={email:'Preview',method:'preview'};render();greet()}
- if(a==='out'){S.user=null;render()}
+ if(a==='out'){S.user=null;if(SB){SB.auth.signOut().catch(()=>{});AUTH={...AUTH0}}render()}
+ if(a==='a-resend'&&!AWAIT){aSend()}
+ if(a==='a-back'){AUTH.step='form';AUTH.err='';clearInterval(ATIMER);AWAIT=0;render()}
  if(a==='edit'){S.edit=!S.edit;render()}
  if(a==='copy')copy(reportText());
  if(a==='copyhire'){const H=hire();if(H)copy(`Hire check: ${S.cand.name} for ${S.cand.role}\nOverall ${H.score}/100 | with ${self().name} ${H.ceo.score} | team ${H.tavg} | gaps ${H.gap} | role ${H.role} | timing ${H.tm}\n${H.flags.map(f=>'- '+f[1]).join('\n')}\nInterview: ${H.probes.join(' ')}\nDecision support only.`)}
@@ -816,8 +881,8 @@ document.addEventListener('change',e=>{
 document.addEventListener('submit',e=>{
  e.preventDefault();const f=e.target;
  if(f.id==='loginf'){const em=$('#l-email').value.trim();S.user={email:em,method:S.mode==='up'?'Email (new account)':'Email and password'};render();greet()}
- if(f.id==='addf'){const g=k=>$('#t-'+k).value.trim();if(!g('name')||!/^\d{4}-\d{2}-\d{2}$/.test(g('dob'))){toast('Name and date of birth are needed');return}
-  S.people.push({id:'p'+Date.now(),name:g('name'),dob:g('dob'),tob:g('tob')||'12:00',city:g('city'),gender:g('gender'),role:g('role')||'Team member'});toast('Added');render()}
+ if(f.id==='addf'){const g=k=>{const el=$('#t-'+k);return el?el.value.trim():''};if(!g('name')||!/^\d{4}-\d{2}-\d{2}$/.test(g('dob'))){toast('Name and date of birth are needed');return}
+  S.people.push({id:'p'+Date.now(),name:g('name'),dob:g('dob'),tob:g('tob')||'12:00',city:g('city')||'Hyderabad',gender:g('gender'),role:g('role')||'Team member'});toast('Added');render()}
  if(f.id==='waf'){const i=$('#wai'),t=i.value.trim();if(!t)return;i.value='';me(t);setTimeout(()=>LEAD?leadStep(t):reply(t),450)}
 });
 
@@ -869,6 +934,7 @@ $('#wax').addEventListener('click',()=>$('#wa').classList.remove('open'));
 $('#chips').addEventListener('click',e=>{const b=e.target.closest('[data-chip]');if(!b)return;me(b.dataset.chip);setTimeout(()=>reply(b.dataset.chip),450)});
 window.__T={calc,compat,team,hire,S};
 render();
+if(SB)SB.auth.getSession().then(({data})=>{if(data&&data.session)aIn(data.session);else{AUTH.step='form';render()}}).catch(()=>{AUTH.step='form';render()});
 }
 </script>
 </body></html>
